@@ -1,0 +1,144 @@
+\documentclass[oneside,a4paper,12pt]{book}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{color}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyphenat}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{titlesec}
+\usepackage[Lenny]{fncychap}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{colorlinks=true, citecolor=black, urlcolor=blue, linkcolor=black}
+
+\usepackage{booktabs}
+\usepackage{times}
+\usepackage{tocloft}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,arrows.meta,babel}
+\usepackage{array}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{lila}{HTML}{E1D5E7}
+\definecolor{lilaborde}{HTML}{9673A6}
+
+\usepackage{csquotes}
+\usepackage[style=apa,backend=biber,url=false,doi=false,isbn=false,eprint=false]{biblatex}
+\DeclareLanguageMapping{spanish}{spanish-apa}
+\addbibresource{biblio.bib}
+
+\setlength{\headheight}{16pt}
+
+\renewcommand\cftchapdotsep{\cftdotsep}
+\renewcommand\cftchapleader{\cftdotfill{\cftchapdotsep}}
+
+\makeatletter
+\let\Hy@linktoc\Hy@linktoc@none
+\makeatother
+
+\pretolerance=10000
+
+\titleformat{\section}{\normalfont\Large\bfseries\raggedright}{\thesection}{0.6em}{}
+\titleformat{\chapter}[display]
+{\bfseries\Huge}
+{\filright\Large\chaptertitlename\ \Large\thechapter}
+{0mm}
+{\filright}
+[\vspace{0.5mm}]
+
+\titleclass{\chapter}{straight}
+\titlespacing*{\chapter}{0pt}{26pt plus 8pt}{12pt}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{18pt}
+
+\geometry{a4paper, left=2.25cm, right=2.0cm, top=2.5cm, bottom=2.5cm}
+
+\usepackage{fancyhdr}
+\fancypagestyle{plain}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\nouppercase\leftmark}
+\fancyfoot[C]{\nouppercase\thepage}
+
+\renewcommand{\tablename}{Tabla}
+
+\setlist[itemize,1]{leftmargin=0.65cm,labelindent=0.0cm,labelsep=0.2cm}
+\setlist[enumerate,1]{leftmargin=0.65cm,labelindent=0.0cm,labelsep=0.2cm}
+\renewcommand\labelenumi{\theenumi)}
+
+\setcounter{secnumdepth}{2} \setcounter{tocdepth}{1}
+
+\setlength\parskip{0.4em plus 0.1em minus 0.1em}
+\setlength\parindent{0pt}
+
+\renewcommand\labelitemi{\raisebox{0.35ex}{\tiny$\bullet$}}
+
+\makeatletter
+\renewcommand{\@seccntformat}[1]{\csname the#1\endcsname\hspace{1ex}}
+\makeatother
+
+\newcommand{\vx}{\mathbf{x}}
+\newcommand{\vz}{\mathbf{z}}
+\newcommand{\IoU}{\operatorname{IoU}}
+\newcommand{\VP}{\mathrm{VP}}
+\newcommand{\FP}{\mathrm{FP}}
+\newcommand{\FN}{\mathrm{FN}}
+\newcommand{\AP}{\mathrm{AP}}
+\newcommand{\mAP}{\mathrm{mAP}}
+\newcommand{\pix}{\ \mathrm{px}}
+\newcommand{\ms}{\ \mathrm{ms}}
+\newcommand{\fps}{\ \mathrm{fps}}
+
+\pgfplotsset{
+    lab/.style={
+        width=0.62\textwidth, height=5.6cm,
+        grid=major, grid style={dotted, gray!60},
+        tick align=inside, tick label style={font=\small}, label style={font=\small},
+        legend style={font=\footnotesize, cells={anchor=west}},
+        /pgf/number format/.cd, dec sep={\text{.}}, 1000 sep={}
+    },
+    serieA/.style={thick, color=lilaborde, mark=*, mark size=1.6pt},
+    serieB/.style={thick, color=black, dashed, mark=square*, mark size=1.5pt, mark options={solid}},
+    serieC/.style={thick, color=gray, mark=triangle*, mark size=2pt}
+}
+
+\begin{document}
+\spanishplainpercent
+
+\baselineskip 1.35\baselineskip
+
+\frontmatter
+\input{portada}
+
+\mainmatter
+\pagenumbering{arabic}
+
+\setcounter{page}{1}
+\tableofcontents
+\clearpage
+
+\chapter{Introducción al problema de detección}
+\input{introduccion}
+
+\chapter{Limpieza de los datos}
+\input{limpieza}
+
+\chapter{Construcción del vídeo}
+\input{video}
+
+\chapter{Desarrollo del trabajo}
+\input{fases}
+
+\chapter{Conclusiones}
+\input{conclusiones}
+
+\printbibliography[heading=bibintoc, title={Referencias}]
+
+\end{document}

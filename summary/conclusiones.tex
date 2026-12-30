@@ -1,0 +1,3 @@
+El sistema cuenta bien todas las galaxias en las dos líneas y solo se equivoca de tipo en una. Funciona en tiempo real, a unos $30\fps$, aunque con poco margen.
+
+Lo que más ayuda es entrenar con galaxias, ya que sin eso YOLO no reconoce ninguna, y con más ejemplos se escapan menos. El clasificador, en cambio, mejora poco, porque corrige algunas galaxias pero estropea otras que estaban bien. En el seguimiento basta con ignorar las cajas que tocan la franja, de modo que se conservan todos los ID sin entrenar nada.

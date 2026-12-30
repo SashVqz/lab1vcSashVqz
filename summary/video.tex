@@ -1,0 +1,20 @@
+Las galaxias son reales, pero el movimiento es simulado, de modo que se sabe dónde está cada galaxia.
+
+El vídeo dura $30\ \text{s}$. Todas las galaxias avanzan a la misma velocidad, tal que
+\begin{equation}
+x(t)=x_0+v\,t,\qquad v=5\ \text{px/fotograma}.
+    \label{eq:mov}
+\end{equation}
+
+En el centro hay una franja oscura, de $x=300$ a $x=334\pix$, que tapa lo que pasa por detrás. Imita el hueco entre dos sensores de una cámara astronómica.
+
+La caja de cada galaxia sale de su máscara, sin dibujarla a mano (Figura \ref{fig:etiquetas}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/skyLabels.jpg}
+    \caption{Las dos primeras imágenes de entrenamiento con sus etiquetas, con el mismo color para cada tipo en todo el documento.}
+    \label{fig:etiquetas}
+\end{figure}
+
+El vídeo va a $30\fps$, es decir, hay $33{,}3\ms$ para cada fotograma. Leerlo cuesta $0{,}09\ms$ ($11584\fps$), y al añadir el preprocesado y el desenfoque se pasa a $8{,}22\ms$ ($122\fps$). Los FPS bajan un $99\,\%$, pero se sigue en tiempo real, ya que solo se usa la cuarta parte del tiempo disponible. El paso caro es el desenfoque, porque para cada píxel combina muchos vecinos.

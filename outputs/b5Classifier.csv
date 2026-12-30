@@ -1,0 +1,3 @@
+model,conf,precision,recall,f1,located,missed,locatedShare,wrongType,typeAccuracy
+652 per type,0.6,0.927,0.931,0.929,826,17,0.98,41,0.95
+With classifier,0.6,0.941,0.945,0.943,826,17,0.98,29,0.965

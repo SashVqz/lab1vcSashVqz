@@ -1,0 +1,6 @@
+lineX,frame,failure,actualClass,systemClass
+480,520,wrong class,spiral,elliptical
+200,464,wrong class,spiral,elliptical
+317,1,missed,elliptical,
+317,3,missed,edgeOn,
+317,497,wrong class,spiral,elliptical

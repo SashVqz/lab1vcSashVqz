@@ -1,0 +1,5 @@
+model,mAP50,mAP5095,conf,precision,recall,f1,located,missed,locatedShare,wrongType,typeAccuracy
+Pretrained,0.038,0.03,0.05,0.0,0.0,0.0,459,384,0.544,459,0.0
+252 per type,0.96,0.906,0.6,0.917,0.894,0.906,800,43,0.949,46,0.943
+652 per type,0.981,0.941,0.6,0.927,0.931,0.929,826,17,0.98,41,0.95
+With classifier,,,0.5,0.925,0.95,0.937,834,9,0.989,33,0.96

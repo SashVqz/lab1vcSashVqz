@@ -1,0 +1,4 @@
+split,images,spiral,edgeOn,elliptical
+train,640,1209,1173,1188
+val,60,119,114,108
+test,150,278,293,272

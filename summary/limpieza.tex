@@ -1,0 +1,12 @@
+Las etiquetas han salido de la comunidad del proyecto Galaxy Zoo 2, organizado por astrofísicos, donde miles de voluntarios votaron la forma de cada galaxia \parencite{Willett:2013}. Solo se usan las que tienen votos claros.
+
+Cada imagen trae ruido y estrellas, por lo que hay que separar la galaxia. Para ello se mide el brillo y el ruido del fondo en los bordes y se marcan los píxeles que brillan claramente más. De ellos solo se conserva la mancha central, es decir, la máscara de la galaxia, de modo que casi todas las estrellas sueltas desaparecen. Se descartan las galaxias que tocan el borde y las que son muy pequeñas. Al resto se le quita el fondo, se recorta y se lleva a un tamaño de $112\pix$ (Figura \ref{fig:limpieza}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/cleaning.jpg}
+    \caption{De izquierda a derecha, galaxia recortada, máscara, contorno con su caja y la misma galaxia en el cielo simulado.}
+    \label{fig:limpieza}
+\end{figure}
+
+Al final quedan $900$ galaxias de cada tipo, tal que $652$ son para entrenar, $36$ para validar, $140$ para probar y $72$ para el vídeo.

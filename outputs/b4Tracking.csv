@@ -1,0 +1,5 @@
+tracker,numTracks,keptIds,crossBoth,typeErrors480,count480,count200,count317
+ByteTrack,59,27,41,3,43,42,27
+With classifier,59,27,41,1,43,42,27
+With hidden zone,45,41,41,3,43,42,41
+With both,45,41,41,1,43,42,41

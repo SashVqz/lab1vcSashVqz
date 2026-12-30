@@ -1,0 +1,208 @@
+Se empezó con YOLOv8n \parencite{Jocher:2023} tal como viene, sin entrenarlo. Se eligió la versión más pequeña, de $3{,}2$ millones de parámetros, porque después había que clasificar y seguir las galaxias, y tarda $24{,}0\ms$ por fotograma ($42\fps$). Con un umbral de confianza $\tau=0{,}05$, muy bajo para que enseñara todo lo que cree ver, tomó algunas galaxias por balones y otras ni las vio (Figura \ref{fig:fase1}). El motivo es que viene entrenado con $80$ objetos cotidianos y ninguno es una galaxia, de modo que elige lo más parecido que conoce.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/phase1.jpg}
+    \caption{El modelo sin entrenar con dos umbrales, en el fotograma $200$.}
+    \label{fig:fase1}
+\end{figure}
+
+Lo primero que se probó fue subir el umbral. El modelo duda de casi todo lo que ve, por lo que enseguida se queda sin cajas, y en el vídeo pasa de $2{,}2$ por fotograma con $\tau=0{,}10$ a $0{,}83$ con $0{,}25$ y a $0{,}13$ con $0{,}50$. Para saber si las que se pierden eran buenas o malas hay que medirlo. Una detección es correcta ($\VP$) si acierta el tipo y su $\IoU$ con la caja real es al menos $0{,}5$. Las detecciones equivocadas son $\FP$ y las galaxias sin acertar, $\FN$, tal que
+\begin{equation}
+\IoU=\frac{\text{área común}}{\text{área total}},\qquad P=\frac{\VP}{\VP+\FP},\qquad R=\frac{\VP}{\VP+\FN},\qquad F_1=\frac{2PR}{P+R}.
+    \label{eq:pr}
+\end{equation}
+
+Como este modelo no conoce los tipos, aquí se contó como buena cualquier caja bien colocada. En las imágenes de validación, al subir $\tau$ de $0{,}05$ a $0{,}50$ los falsos positivos bajan de $98$ a $1$, pero las galaxias encontradas también bajan, de $199$ a $12$. Es decir, se gana precisión a cambio de recall (Figura \ref{fig:pr1}). Con el umbral no se pueden mejorar las dos cosas, ya que quita cajas pero nunca añade.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[lab, width=0.62\textwidth, height=4.9cm, xlabel={Confidence threshold}, xmin=0, xmax=0.85, ymin=0, ymax=1.05, legend style={at={(0.97,0.5)}, anchor=east}]
+            \addplot[serieA] table[col sep=comma, x=conf, y=precision] {data/pretrainedThreshold.csv}; \addlegendentry{Precision}
+            \addplot[serieB] table[col sep=comma, x=conf, y=recall] {data/pretrainedThreshold.csv}; \addlegendentry{Recall}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{El modelo sin entrenar en validación, mirando solo la posición de la caja.}
+    \label{fig:pr1}
+\end{figure}
+
+Después se filtró por clase, es decir, se dejaron solo las cajas de un tipo. Tampoco ayudó, y hasta aparecieron algunas cajas dudosas más, porque el filtro actúa antes que la NMS y ya no compiten con las de los otros tipos.
+
+Visto que el problema era que el modelo no sabe lo que es una galaxia, había que enseñárselo. Se siguió entrenando con $252$ galaxias de cada tipo, y en el mismo fotograma pasó de encontrar una galaxia a encontrar las ocho, aunque falló el tipo en dos (Figura \ref{fig:fase2}). 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/phase2.jpg}
+    \caption{Antes y después de entrenar. La etiqueta true indica el tipo real cuando el modelo se equivoca.}
+    \label{fig:fase2}
+\end{figure}
+
+Para comparar los modelos se usaron siempre las mismas $150$ imágenes de prueba, que tienen $843$ galaxias y que no se vieron al entrenar (Tabla \ref{tab:f3}). Una galaxia está localizada si una caja la cubre bien, aunque el tipo esté mal. El umbral se eligió en validación, para no ajustarlo a las de prueba, y subió a $0{,}60$ porque un modelo entrenado está mucho más seguro de lo que ve. El $\mAP$ no depende de ese umbral, y el $\mAP_{50\text{-}95}$ es más exigente con la posición de las cajas.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        & \textbf{Sin entrenar} & \textbf{$252$ por tipo} & \textbf{$652$ por tipo} \\ \midrule
+        Imágenes de entrenamiento & --- & $320$ & $640$ \\
+        Umbral $\tau$ & $0{,}05$ & $0{,}60$ & $0{,}60$ \\ \midrule
+        $\mAP_{50}$ & $0{,}038$ & $0{,}960$ & $0{,}981$ \\
+        $\mAP_{50\text{-}95}$ & $0{,}030$ & $0{,}906$ & $0{,}941$ \\
+        $F_1$ & $0$ & $0{,}906$ & $0{,}929$ \\
+        Galaxias localizadas & $54\,\%$ & $94{,}9\,\%$ & $98{,}0\,\%$ \\
+        Tipo correcto & ninguno & $94{,}3\,\%$ & $95{,}0\,\%$ \\ \bottomrule
+    \end{tabular}
+    \caption{Los tres detectores en las imágenes de prueba. Todos usan imágenes de $640\pix$, y los entrenados, $15$ épocas, lote de $16$ y AdamW con tasa $0{,}0014$. El tipo correcto se cuenta sobre las galaxias localizadas.}
+    \label{tab:f3}
+\end{table}
+
+Con $252$ galaxias por tipo todavía se escapaban $43$ y otras $46$ tenían el tipo equivocado. Por eso se repitió el entrenamiento con $652$, en el doble de imágenes y con los mismos ajustes, para que la diferencia viniera sobre todo de los datos. Mejoraron todas las medidas y las que se escapan bajaron a $17$. El tipo, en cambio, siguió fallando casi igual, en $41$ galaxias, y en $30$ de ellas se confunde una espiral con una elíptica o al revés. La mejora tampoco llega a todas las galaxias, ya que unas pocas que antes salían bien ahora fallan. La Figura \ref{fig:fase3} enseña un caso de cada.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/phase3.jpg}
+    \caption{Entrenamiento con $252$ y con $652$ galaxias por tipo, en la primera imagen de las que más mejoran (arriba) y de las que empeoran (abajo).}
+    \label{fig:fase3}
+\end{figure}
+
+Quedaba la duda de si el modelo podía aprender más. En los dos entrenamientos el $\mAP_{50\text{-}95}$ todavía sube en las últimas épocas (Figura \ref{fig:curvas}), es decir, no llegó a estancarse y entrenar más podría ayudar.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[lab, width=0.62\textwidth, height=4.9cm, xlabel={Epoch}, ylabel={Validation mAP50-95}, xmin=0, xmax=16, ymin=0.55, ymax=1, legend pos=south east]
+            \addplot[serieA] table[col sep=comma, x=epoch, y={metrics/mAP50-95(B)}] {data/detectorResults.csv}; \addlegendentry{652 per type}
+            \addplot[serieB] table[col sep=comma, x=epoch, y={metrics/mAP50-95(B)}] {data/phase2Results.csv}; \addlegendentry{252 per type}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Curvas de los dos entrenamientos.}
+    \label{fig:curvas}
+\end{figure}
+
+Como lo que más fallaba ya era el tipo, se vio si mejoraba al separar el trabajo. El detector encuentra la galaxia, y una segunda red, YOLOv8n-cls, mira solo su recorte y decide qué es. Durante el entrenamiento los recortes se giran al azar, ya que una galaxia no tiene arriba ni abajo y así aprende a reconocerla en cualquier posición. Esta red es aún más pequeña que el detector, porque su tiempo se suma al de este (Tabla \ref{tab:f4}).
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}llll@{}}
+        \toprule
+        \multicolumn{2}{@{}l}{\textbf{Clasificador}} & \multicolumn{2}{l@{}}{\textbf{Resultado}} \\ \midrule
+        Parámetros & $1{,}4$ millones & $F_1$ & $0{,}937$ \\
+        Recortes & $4442$ de $128\pix$ & Galaxias localizadas & $98{,}9\,\%$ \\
+        Épocas y lote & $12$ y $32$ & Tipo correcto & $96{,}0\,\%$ \\
+        Umbral $\tau$ & $0{,}50$ & Tiempo añadido & $7{,}5\ms$ \\ \bottomrule
+    \end{tabular}
+    \caption{Clasificador y resultado al unirlo al detector.}
+    \label{tab:f4}
+\end{table}
+
+La mejora fue pequeña. Con las mismas cajas, el clasificador corrigió $20$ galaxias, pero estropeó $8$ que estaban bien (Figura \ref{fig:fase4}), es decir, solo se ganaron $12$. Con el umbral de $0{,}50$ que se eligió para el clasificador, el $F_1$ pasó de $0{,}929$ a $0{,}937$, tan poco que puede ser casualidad. Aun así se mantuvo, ya que en el vídeo reduce los errores de tipo y el tiempo lo permite.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{\textwidth}
+        \includegraphics[width=\textwidth]{Images/phase4Fixed.jpg}
+        \caption{Corregidas por el clasificador.}
+    \end{subfigure}
+
+    \vspace{0.2cm}
+
+    \begin{subfigure}{\textwidth}
+        \includegraphics[width=\textwidth]{Images/phase4Broken.jpg}
+        \caption{Estropeadas por el clasificador.}
+    \end{subfigure}
+    \caption{Tipo según el detector y según el clasificador, con las mismas cajas ($\tau=0{,}60$), en las seis primeras de cada grupo.}
+    \label{fig:fase4}
+\end{figure}
+
+Con esto ya se sabía qué hay en cada fotograma, pero no si una galaxia es la misma que se vio en el anterior. Si se contaran las detecciones de cada fotograma, cada galaxia sumaría en todos los que aparece, y en este vídeo saldrían $5121$ en vez de $43$, es decir, unas $119$ veces cada una. Para evitarlo se usó ByteTrack \parencite{Zhang:2022}, que da a cada galaxia un número (ID) y lo mantiene mientras la sigue. No necesita entrenarse, ya que predice dónde estará cada galaxia según la velocidad que llevaba, y si encuentra una caja cerca de ese sitio le pone el mismo ID.
+
+Para contar se traza una línea vertical en $x=L$ y cada galaxia suma cuando su centro la cruza entre un fotograma y el siguiente, tal que
+\begin{equation}
+x_{t-1}<L\le x_t.
+    \label{eq:cruce}
+\end{equation}
+Después su ID queda en la lista de contados, de modo que no puede sumar otra vez.
+
+Al probarlo apareció un problema en la franja oscura del centro, y solo $27$ de las $41$ galaxias que cruzan las dos líneas conservaron su ID. Al entrar en la franja, la galaxia se va tapando, de modo que el borde derecho de su caja se queda quieto ($g=300$) y solo avanza el izquierdo. Si la galaxia mide $w$, el centro de la caja va a la mitad de velocidad, es decir,
+\begin{equation}
+x_{\text{caja}}=\frac12\left[\left(x-\frac w2\right)+g\right] \quad\Longrightarrow\quad v_{\text{caja}}=\frac{v}{2}=2{,}5\ \text{px/fotograma}.
+    \label{eq:media}
+\end{equation}
+ByteTrack cree entonces que la galaxia ha frenado, la busca en el sitio equivocado y al salir le da otro ID.
+
+Visto el problema, se probó a no darle esas cajas. Se ignoran todas las que tocan la franja, a la que se llama zona oculta. Así ByteTrack se queda con la última velocidad buena, sigue prediciendo con ella y espera hasta $30$ fotogramas a que la galaxia salga. En la Figura \ref{fig:fase5} se ve la misma galaxia sin este arreglo y con él.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/phase5Strip.jpg}
+    \caption{La primera galaxia que pierde su ID, sin zona oculta (arriba) y con ella (abajo).}
+    \label{fig:fase5}
+\end{figure}
+
+Con la zona oculta se conservaron los $41$ ID, y el clasificador bajó los errores de tipo de $3$ a $1$ (Tabla \ref{tab:f5}).
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}lcc@{}}
+        \toprule
+        \textbf{Seguimiento} & \textbf{ID conservados} & \textbf{Errores de tipo} \\ \midrule
+        ByteTrack & $27$ de $41$ & $3$ \\
+        Con clasificador & $27$ de $41$ & $1$ \\
+        Con zona oculta & $41$ de $41$ & $3$ \\
+        Con las dos & $41$ de $41$ & $1$ \\ \bottomrule
+    \end{tabular}
+    \caption{Efecto de cada mejora en el vídeo, con las cajas del detector de $652$ galaxias por tipo. Hay $41$ galaxias que cruzan las dos líneas de conteo. Los errores de tipo son los mínimos que explican el recuento en la línea $x=480$.}
+    \label{tab:f5}
+\end{table}
+
+Finalmente se obtuvo un recuento exacto, con $42$ galaxias en la línea $x=200$ y $43$ en $x=480$ (Figura \ref{fig:sistema}). El total ya era exacto sin la zona oculta, porque las dos líneas están fuera de la franja y cada galaxia las cruza con un solo número. Conservar el ID hace falta para saber que es la misma a los dos lados. Todo junto tarda $32{,}8\ms$ por fotograma ($30\fps$), sin contar dibujar ni guardar el vídeo.
+
+El recuento también depende de dónde se ponga la línea. Si se pone dentro de la franja se cuentan $41$ de $43$, ya que las dos que faltan ya estaban tapadas al empezar el vídeo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.68\textwidth, trim=640 0 0 360, clip]{../outputs/b4Frames.png}
+    \caption{El sistema final en el fotograma $880$, con el ID y el tipo de cada galaxia, la línea $x=480$ en rojo y el total contado hasta ese momento.}
+    \label{fig:sistema}
+\end{figure}
+
+Al comparar todos los modelos se ve cómo subieron las galaxias que se encuentran con su tipo correcto (Figura \ref{fig:final}). Sin entrenar no había ninguna, con $252$ por tipo se llegó al $89\,\%$, con $652$ al $93\,\%$ y con el clasificador al $95\,\%$.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[lab, ybar, bar width=15pt, width=0.76\textwidth, height=5.2cm, ylabel={Fraction of galaxies},
+            symbolic x coords={Pretrained,252 per type,652 per type,With classifier}, xtick=data, ymin=0, ymax=1.15, enlarge x limits=0.17, legend columns=2, legend style={at={(0.5,1.04)}, anchor=south, /tikz/every even column/.append style={column sep=6pt}},
+            nodes near coords, nodes near coords style={font=\footnotesize, color=black, /pgf/number format/.cd, fixed, fixed zerofill, precision=2}]
+            \addplot[draw=lilaborde, fill=lila] table[col sep=comma, x=model, y=locatedShare] {data/comparison.csv}; \addlegendentry{Found}
+            \addplot[draw=lilaborde, fill=lilaborde] table[col sep=comma, x=model, y=recall] {data/comparison.csv}; \addlegendentry{Found with the right type}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Galaxias encontradas, y encontradas con su tipo correcto.}
+    \label{fig:final}
+\end{figure}
+
+Aun así, no todo mejoró, como se ve en el mismo fotograma en cada paso (Figura \ref{fig:mosaico}). La elíptica pequeña junto a la franja se encontró al entrenar con $252$ galaxias por tipo, aunque con el tipo equivocado, y se perdió al entrenar con $652$. Con el seguimiento falta otra más porque toca la franja y se ignora a propósito.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{Images/mosaic.jpg}
+    \caption{Fotograma $200$ en cada paso del trabajo. Ground truth son las etiquetas reales.}
+    \label{fig:mosaico}
+\end{figure}
+
+Lo que más sigue fallando es el tipo. En las imágenes de prueba, con el clasificador, se equivoca en $33$ de las $834$ galaxias que se localizan. En $14$ toma una espiral por elíptica y en $9$ una elíptica por espiral. Otras $6$ son espirales que toma por galaxias de canto, y solo falla en $4$ de las que están de canto (Figura \ref{fig:tipos}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Images/typeErrors.jpg}
+    \caption{Galaxias con el tipo equivocado. Las cinco primeras son el primer caso de cada confusión en las imágenes de prueba, y la última es la del vídeo.}
+    \label{fig:tipos}
+\end{figure}
+
+Al mirar los recortes, en las $14$ espirales tomadas por elípticas no se distinguen los brazos, de modo que parecen una mancha lisa. Las $6$ que pasan a ser de canto están inclinadas y se ven alargadas. También se falla más cuando la galaxia está cortada por la franja o por el borde de la imagen. Esto pasa en $14$ de los $33$ fallos, es decir, un $42\,\%$, frente al $24\,\%$ de los aciertos. El tamaño, en cambio, no parece la causa, ya que las confundidas miden casi lo mismo que las demás.
+
+En el vídeo solo ocurrió una vez, con una espiral de brazos casi invisibles que se contó como elíptica. El total no cambia, ya que cada galaxia suma igual sea del tipo que sea, pero queda una espiral de menos y una elíptica de más. Falta, por tanto, pulir la tarea del clasificador. Entrenar con más espirales de brazos débiles y más galaxias cortadas podría ayudar, aunque no se ha probado.
+
+En cuanto al seguimiento, en este vídeo ninguna galaxia se cruza con otra, por lo que solo se comprobó que el ID se conserva al pasar por la franja.

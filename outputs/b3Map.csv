@@ -1,0 +1,4 @@
+model,mAP50,mAP5095,classAgnosticRecall
+Pretrained,0.035,0.027,0.158
+252 per type,0.961,0.917,1.0
+652 per type,0.963,0.927,0.994
